@@ -139,6 +139,7 @@ h1{background:linear-gradient(135deg,#272b7a,#5b5bf6);-webkit-background-clip:te
 .vf-c{margin:8px 0 0;font-family:Georgia,serif;font-style:italic;font-size:15px;border-left:4px solid var(--blue);padding-left:10px}
 .note-mini{position:absolute;top:clamp(20px,4vw,48px);right:max(5vw,16px);font-size:13px;font-weight:700;color:var(--mut);background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:3px 8px}
 .lockm{background:#191b36;z-index:50}.lockm>div{border-top:8px solid var(--red)}
+.netb .cable{cursor:pointer}.netb .cable:hover path:last-child{stroke:#ffc83d}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -600,18 +601,26 @@ cloze(it,b,mark){const a=st.ans[it.id]||{};st.ans[it.id]=a;let k=0;
  b.innerHTML=`<div class="q">Complète le texte.</div><p class="mut small">Choisis le bon mot dans chaque menu. Lis toute la phrase avant de choisir : plusieurs mots semblent possibles.</p><p class="cloze">${it.parts.map(p=>{if(typeof p==='string')return esc(p);const i=k++;return `<select data-i="${i}" aria-label="Trou ${i+1}"><option value="">…</option>${p.o.map((o,j)=>`<option value="${j}" ${a[i]===j?'selected':''}>${esc(o)}</option>`).join('')}</select>`}).join('')}</p>`;
  b.onchange=e=>{const s=e.target;if(s.tagName!=='SELECT')return;if(s.value==='')delete a[s.dataset.i];else a[s.dataset.i]=+s.value;mark()}},
 net(it,b,mark){if(!st.ans[it.id])st.ans[it.id]=[...it.pre,it.trap];const E=st.ans[it.id];let sel=null;const N=it.n;
- b.innerHTML=`<div class="q">Construis le réseau.</div><p>Un technicien a commencé le câblage. <b>Termine-le</b> et <b>corrige-le</b> : il a aussi posé <b>un câble interdit</b> qu'il faut retirer.</p><p class="mut small">Clique sur un appareil, puis sur un autre, pour poser un câble entre eux. Clique sur deux appareils déjà reliés pour retirer leur câble. Le réseau final doit respecter ces 4 règles :</p>
+ b.innerHTML=`<div class="q">Construis le réseau.</div><p>Un technicien a commencé le câblage. <b>Termine-le</b> et <b>corrige-le</b> : il a aussi posé <b>un câble interdit</b> qu'il faut retirer.</p><p class="mut small">Clique sur un appareil, puis sur un autre, pour poser un câble entre eux. Pour retirer un câble, clique directement dessus (ou sur les deux appareils qu'il relie). Le réseau final doit respecter ces 4 règles :</p>
  <ol class="rules2"><li>Chaque appareil de la maison est relié à la <b>box</b>.</li><li>Chaque PC du lycée est relié au <b>routeur</b> du lycée.</li><li>La box passe par le <b>FAI 1</b> et le lycée par le <b>FAI 2</b> ; les deux FAI ne sont pas reliés directement, ils passent par la <b>dorsale</b>. Aucun autre câble « raccourci » n'est permis.</li><li>Le réseau doit <b>résister à la panne</b> de n'importe lequel des deux routeurs de la dorsale (réseau en toile).</li></ol>
  <div class="fig netb"><svg viewBox="0 0 700 400" id="nbs"></svg></div><p class="small"><b id="nbc"></b> <button class="btn" id="nbz" style="margin-left:8px">Revenir au câblage de départ</button> <label style="display:inline;font-weight:400;margin-left:8px"><input type="checkbox" id="nbd" ${st.ans[it.id+'d']?'checked':''}> J'ai terminé le réseau.</label></p>`;
  b.onchange=e=>{if(e.target.id==='nbd'){st.ans[it.id+'d']=e.target.checked;mark()}};
  const dr=()=>{const h=Object.keys(N).filter(k=>N[k][3]==='h').map(k=>N[k][0]),p=Object.keys(N).filter(k=>N[k][3]==='p').map(k=>N[k][0]);
   const zone=(xs,lab)=>{const x0=Math.min(...xs,N[lab==='Maison'?'box':'rl'][0])-60,x1=Math.max(...xs,N[lab==='Maison'?'box':'rl'][0])+60;return `<rect x="${x0}" y="40" width="${x1-x0}" height="330" rx="18" fill="none" stroke="#5b5bf6" stroke-width="2.5" stroke-dasharray="7 6"/><text x="${(x0+x1)/2}" y="30" text-anchor="middle" font-size="16" font-weight="800" fill="#5b5bf6">${lab}</text>`};
   let s=zone(h,'Maison')+zone(p,'Lycée');
-  E.forEach(e=>{const[a,c]=e.split('|');s+=`<line x1="${N[a][0]}" y1="${N[a][1]}" x2="${N[c][0]}" y2="${N[c][1]}" stroke="#e83e67" stroke-width="5" stroke-linecap="round"/>`});
+  const near=(a,c)=>{const [x1,y1]=N[a],[x2,y2]=N[c];const L2=(x2-x1)**2+(y2-y1)**2;return Object.keys(N).some(k=>{if(k===a||k===c)return false;const [x,y]=N[k];const t=Math.max(0,Math.min(1,((x-x1)*(x2-x1)+(y-y1)*(y2-y1))/L2));return Math.hypot(x-(x1+t*(x2-x1)),y-(y1+t*(y2-y1)))<34})};
+  E.forEach(e=>{const[a,c]=e.split('|');const [x1,y1]=N[a],[x2,y2]=N[c];let d=`M${x1} ${y1}L${x2} ${y2}`;
+   if(near(a,c)){const mx=(x1+x2)/2,my=(y1+y2)/2,L=Math.hypot(x2-x1,y2-y1)||1,nx=-(y2-y1)/L,ny=(x2-x1)/L;let best=null;
+    for(const off of [50,70,90,110,130,150,-50,-70,-90,-110,-130,-150]){const cx=mx+nx*off*2,cy=my+ny*off*2;let m=1e9;
+     for(let t=.05;t<.96;t+=.05){const px=(1-t)*(1-t)*x1+2*(1-t)*t*cx+t*t*x2,py=(1-t)*(1-t)*y1+2*(1-t)*t*cy+t*t*y2;if(py<12||py>392)m=-1;
+      Object.keys(N).forEach(k=>{if(k===a||k===c)return;const [x,y]=N[k];const w=Math.max(35,N[k][2].length*4.3+9);const dx=Math.max(0,Math.abs(px-x)-w),dy=Math.max(0,Math.abs(py-y)-20);m=Math.min(m,Math.hypot(dx,dy))})}
+     if(!best||m>best[0])best=[m,cx,cy];if(m>14)break}
+    d=`M${x1} ${y1}Q${best[1]} ${best[2]} ${x2} ${y2}`}
+   s+=`<g class="cable" data-e="${e}"><path d="${d}" fill="none" stroke="transparent" stroke-width="18"/><path d="${d}" fill="none" stroke="#e83e67" stroke-width="5" stroke-linecap="round"/></g>`});
   Object.entries(N).forEach(([k,[x,y,l,t]])=>{const big=t!=='h'&&t!=='p';const w=Math.max(70,l.length*8.5+18);
    s+=`<g class="node" data-n="${k}"><rect x="${x-w/2}" y="${y-20}" width="${w}" height="40" rx="${big?20:8}" fill="${sel===k?'#ffc83d':big?'#1d2040':'#fff'}" stroke="#1d2040" stroke-width="2.5"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="14" font-weight="800" fill="${sel===k||!big?'#1d2040':'#fff'}">${esc(l)}</text></g>`});
   $('#nbs').style.color='var(--ink)';$('#nbs').innerHTML=s;$('#nbc').textContent=`${E.length} câble${E.length>1?'s':''} posé${E.length>1?'s':''}`};
- $('#nbs').onclick=e=>{const g=e.target.closest('.node');if(!g)return;const k=g.dataset.n;if(!sel){sel=k}else if(sel===k){sel=null}else{const e2=ek(sel,k);const i=E.indexOf(e2);if(i>=0)E.splice(i,1);else E.push(e2);sel=null;mark()}dr()};
+ $('#nbs').onclick=e=>{const cb=e.target.closest('.cable');if(cb&&!e.target.closest('.node')){const i=E.indexOf(cb.dataset.e);if(i>=0)E.splice(i,1);sel=null;mark();dr();return}const g=e.target.closest('.node');if(!g)return;const k=g.dataset.n;if(!sel){sel=k}else if(sel===k){sel=null}else{const e2=ek(sel,k);const i=E.indexOf(e2);if(i>=0)E.splice(i,1);else E.push(e2);sel=null;mark()}dr()};
  $('#nbz').onclick=()=>{E.length=0;E.push(...it.pre,it.trap);sel=null;dr();mark()};dr()},
 trace(it,b,mark){let p=st.ans[it.id]||[it.p[0]];st.ans[it.id]=p;const end=it.p[it.p.length-1];
  b.innerHTML=`<div class="q">Trace le chemin des informations.</div><p>${it.q}</p><p class="mut small">Le point de départ est en rouge, l'arrivée est entourée en vert. Clique sur les étapes <b>dans l'ordre</b>, jusqu'à l'arrivée. Attention : certaines étapes ne servent pas. Clique sur « Effacer » pour recommencer.</p>
